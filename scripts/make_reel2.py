@@ -458,9 +458,10 @@ def render(R, out, workdir):
         wav = os.path.join(workdir, f"voz{k}.wav")
         vozes.append(wav); vd.append(tts(f, wav))
     nd = len(R["dicas"])
-    base = [2.8] + [4.0] * nd + [3.5]
-    lead = [0.3] + [0.35] * nd + [0.3]
-    durs = [max(b, lead[k] + vd[k] + 0.4) for k, b in enumerate(base)]
+    base = [4.5] + [6.0] * nd + [6.0]
+    lead = [1.3] + [0.9] * nd + [0.8]
+    tail = [0.9] + [1.3] * nd + [2.6]
+    durs = [max(b, lead[k] + vd[k] + tail[k]) for k, b in enumerate(base)]
     scenes = [("hook", None)] + [("tip", i) for i in range(nd)] + [("cta", None)]
     extras = [None] + [verdict_time(R["dicas"][i]["fala"], vd[i + 1], lead[i + 1]) for i in range(nd)] + [None]
     total = sum(durs)
@@ -519,7 +520,7 @@ def render(R, out, workdir):
         filt.append(f"[{k + 3}:a]adelay={ms}|{ms},aformat=channel_layouts=stereo[v{k}]")
     filt.append("".join(f"[v{k}]" for k in range(len(vozes))) + f"amix=inputs={len(vozes)}:normalize=0,apad[voz]")
     filt.append("[voz]asplit[voz1][voz2]")
-    filt.append(f"[1:a]volume=0.36,atrim=0:{total},afade=t=in:d=0.3,afade=t=out:st={total - 1.2}:d=1.2[mus]")
+    filt.append(f"[1:a]volume=0.36,atrim=0:{total},afade=t=in:d=1.2,afade=t=out:st={total - 2.8}:d=2.8[mus]")
     filt.append("[mus][voz1]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=350[duck]")
     filt.append(f"[2:a]volume=0.35,aformat=channel_layouts=stereo[fx]")
     filt.append(f"[duck][voz2][fx]amix=inputs=3:normalize=0,atrim=0:{total},alimiter=limit=0.95[aout]")
