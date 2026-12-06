@@ -30,11 +30,11 @@ def wrap(draw, text, fnt, maxw):
         lines.append(cur)
     return lines
 
-def text_block(img, lines, fnt, y, color, t, delay=0.0, lh=1.18, align="left", x=90, step=0.18, dur=0.6):
+def text_block(img, lines, fnt, y, color, t, delay=0.0, lh=1.18, align="left", x=90):
     d = ImageDraw.Draw(img)
     size = fnt.size
     for i, line in enumerate(lines):
-        p = ease((t - delay - i * step) / dur)
+        p = ease((t - delay - i * 0.08) / 0.45)
         if p <= 0:
             y += int(size * lh)
             continue
@@ -98,15 +98,15 @@ def header(img, marca, prog):
 
 def scene_hook(img, t, R):
     d = ImageDraw.Draw(img)
-    p = ease(t / 1.8)
+    p = ease(t / 1.2)
     cx = -300 + p * (W / 2 + 300)
-    road(d, t if p < 1 else 1.8 + (t - 1.8) * 0.15, 1460)
+    road(d, t if p < 1 else 1.2 + (t - 1.2) * 0.15, 1460)
     car(d, cx, 1360, 1.15, wheel_rot=-cx / 40)
     fb = font("InterDisplay-Black.otf", 112)
     lines = wrap(d, R["gancho"], fb, W - 180)
-    y = text_block(img, lines, fb, 380, WHITE, t, delay=0.9)
+    y = text_block(img, lines, fb, 380, WHITE, t, delay=0.3)
     fs = font("Inter-Bold.otf", 56)
-    p2 = ease((t - 1.9) / 0.5)
+    p2 = ease((t - 1.0) / 0.4)
     if p2 > 0:
         tw = d.textlength(R["subgancho"], font=fs)
         d.rounded_rectangle([90, y + 40, 90 + (tw + 60) * p2, y + 40 + 96], radius=48, fill=ACC)
@@ -126,23 +126,23 @@ def scene_tip(img, t, R, i):
     fsm = font("Inter-SemiBold.otf", 44)
     d.text((340 + (1 - p) * 40, 520), f"{R.get('rotulo', 'DICA')} {i + 1} DE {n}", font=fsm, fill=GREY)
     ft = font("InterDisplay-ExtraBold.otf", 92)
-    y = text_block(img, wrap(d, dica["titulo"], ft, W - 180), ft, 760, WHITE, t, delay=0.4)
-    pb = ease((t - 1.0) / 0.5)
+    y = text_block(img, wrap(d, dica["titulo"], ft, W - 180), ft, 760, WHITE, t, delay=0.25)
+    pb = ease((t - 0.6) / 0.4)
     d.rectangle([90, y + 30, 90 + 160 * pb, y + 42], fill=ACC)
     fx = font("Inter-Medium.otf", 54)
-    text_block(img, wrap(d, dica["texto"], fx, W - 180), fx, y + 100, (215, 218, 226), t, delay=1.4, lh=1.35, step=0.35)
+    text_block(img, wrap(d, dica["texto"], fx, W - 180), fx, y + 100, (215, 218, 226), t, delay=0.8, lh=1.35)
     road(d, t, 1700)
     car(d, -200 + ((t * 260) % (W + 400)), 1661, 0.45, wheel_rot=-t * 8)
 
 def scene_cta(img, t, R):
     d = ImageDraw.Draw(img)
-    p = ease(t / 0.9)
+    p = ease(t / 0.5)
     car(d, W / 2, 700 - (1 - p) * 60, 1.3, wheel_rot=0)
     fb = font("InterDisplay-Black.otf", 104)
-    y = text_block(img, wrap(d, R["cta"], fb, W - 180), fb, 1000, WHITE, t, delay=0.4, align="center")
+    y = text_block(img, wrap(d, R["cta"], fb, W - 180), fb, 1000, WHITE, t, delay=0.2, align="center")
     fs = font("Inter-Medium.otf", 52)
-    y = text_block(img, wrap(d, R["cta_sub"], fs, W - 220), fs, y + 40, GREY, t, delay=1.1, align="center", lh=1.3)
-    pb = ease((t - 1.8) / 0.5)
+    y = text_block(img, wrap(d, R["cta_sub"], fs, W - 220), fs, y + 40, GREY, t, delay=0.6, align="center", lh=1.3)
+    pb = ease((t - 1.0) / 0.4)
     if pb > 0:
         fbtn = font("Inter-Bold.otf", 54)
         label = R["marca"]
@@ -162,7 +162,8 @@ def tts(text, out_wav):
     nota, ouvido = melhor_fala(VOICE, text, raw)
     print(f"[locução] nota {nota if nota is None else round(nota, 2)} | {ouvido}", file=sys.stderr)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-af",
-                    "highpass=f=80,acompressor=threshold=-20dB:ratio=2.5:attack=10:release=120,"
+                    "aecho=0.9:0.6:4|9:0.25|0.15,flanger=delay=1:depth=0.5:regen=25:speed=0.2,"
+                    "highpass=f=90,equalizer=f=2800:t=q:w=1:g=3,acompressor=threshold=-18dB:ratio=3:attack=5:release=80,"
                     "loudnorm=I=-15:TP=-1.5:LRA=7", "-ar", str(SR), "-ac", "1", out_wav], check=True)
     os.remove(raw)
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out_wav],
@@ -187,20 +188,15 @@ def make_music(total, out_wav, bpm=100):
         bp = (tt % beat) / beat
         bass *= np.exp(-3 * bp)
         mix[mask] += 0.05 * pad + 0.22 * bass
-    perc = np.zeros(n)
     pb = t % beat
-    perc += 0.6 * np.sin(2 * np.pi * (50 + 90 * np.exp(-pb * 40)) * pb) * np.exp(-pb * 14)
+    mix += 0.6 * np.sin(2 * np.pi * (50 + 90 * np.exp(-pb * 40)) * pb) * np.exp(-pb * 14)
     rng = np.random.default_rng(7)
     noise = rng.standard_normal(n)
     noise = noise - np.concatenate([[0], noise[:-1]])
     ph = (t + beat / 2) % beat
-    perc += 0.05 * noise * np.exp(-ph * 60)
-    mix += perc * np.clip((t - 1.5) / 2.5, 0, 1)
+    mix += 0.05 * noise * np.exp(-ph * 60)
     pulse = 0.85 + 0.15 * np.sin(2 * np.pi * t / bar)
     mix *= pulse
-    mix /= np.max(np.abs(mix)) + 1e-9
-    intro = np.clip(t / 0.8, 0, 1) ** 2
-    mix *= intro
     mix /= np.max(np.abs(mix)) + 1e-9
     stereo = np.stack([mix, np.roll(mix, 220)], axis=1)
     data = (stereo * 0.8 * 32767).astype(np.int16)
@@ -218,10 +214,9 @@ def render(R, out, workdir):
         wav = os.path.join(workdir, f"voz{k}.wav")
         vozes.append(wav)
         durs.append(tts(fala, wav))
-    base = [4.5] + [6.0] * len(R["dicas"]) + [6.0]
-    lead = [1.3] + [0.9] * len(R["dicas"]) + [0.8]
-    tail = [0.9] + [1.3] * len(R["dicas"]) + [2.6]
-    durs = [max(b, lead[k] + durs[k] + tail[k]) for k, b in enumerate(base)]
+    base = [3.0] + [4.0] * len(R["dicas"]) + [3.5]
+    lead = [0.35] + [0.5] * len(R["dicas"]) + [0.3]
+    durs = [max(b, lead[k] + durs[k] + 0.45) for k, b in enumerate(base)]
     scenes = [("hook", durs[0], lambda im, t: scene_hook(im, t, R))]
     for i in range(len(R["dicas"])):
         scenes.append((f"tip{i}", durs[i + 1], lambda im, t, i=i: scene_tip(im, t, R, i)))
@@ -241,9 +236,7 @@ def render(R, out, workdir):
             img = background(elapsed + t)
             fn(img, t)
             header(img, R["marca"], (elapsed + t) / total)
-            fin = 0.9 if name == "hook" else 0.25
-            fout = 1.2 if name == "cta" else 0.25
-            a = min(1.0, t / fin, (dur - t) / fout)
+            a = min(1.0, t / 0.15, (dur - t) / 0.15)
             if a < 1:
                 img = Image.blend(Image.new("RGBA", (W, H), BG + (255,)), img, max(0.0, a))
             pr.stdin.write(img.convert("RGB").tobytes())
@@ -271,8 +264,8 @@ def render(R, out, workdir):
     vmix = "".join(f"[v{k}]" for k in range(len(vozes)))
     filt.append(f"{vmix}amix=inputs={len(vozes)}:normalize=0,apad[voz]")
     filt.append("[voz]asplit[voz1][voz2]")
-    filt.append(f"[1:a]volume=0.32,atrim=0:{total},afade=t=in:d=1.2,afade=t=out:st={total - 2.8}:d=2.8[mus]")
-    filt.append("[mus][voz1]sidechaincompress=threshold=0.03:ratio=5:attack=60:release=600[duck]")
+    filt.append(f"[1:a]volume=0.32,atrim=0:{total},afade=t=in:d=0.4,afade=t=out:st={total - 1.2}:d=1.2[mus]")
+    filt.append("[mus][voz1]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=350[duck]")
     filt.append(f"[duck][voz2]amix=inputs=2:normalize=0,atrim=0:{total},alimiter=limit=0.95[aout]")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", music] + inputs +
                    ["-filter_complex", ";".join(filt), "-map", "0:v", "-map", "[aout]", "-c:v", "copy",
@@ -292,8 +285,8 @@ if __name__ == "__main__":
     R = json.load(open(sys.argv[1], encoding="utf-8"))
     if len(sys.argv) > 3 and sys.argv[3] == "--stills":
         base = os.path.splitext(sys.argv[2])[0]
-        still(R, "hook", 4.0, base + "_hook.png")
-        still(R, "tip0", 5.5, base + "_tip0.png")
-        still(R, "cta", 4.5, base + "_cta.png")
+        still(R, "hook", 2.9, base + "_hook.png")
+        still(R, "tip0", 3.9, base + "_tip0.png")
+        still(R, "cta", 3.4, base + "_cta.png")
     else:
         render(R, sys.argv[2], os.path.splitext(sys.argv[2])[0] + "_parts")

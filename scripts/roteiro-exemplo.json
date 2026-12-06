@@ -1,0 +1,46 @@
+{
+  "marca": "@torontomultimarcas",
+  "gancho": "3 mitos que ainda enganam motoristas",
+  "subgancho": "Mito ou verdade?",
+  "rotulo": "MITO?",
+  "fala_gancho": "Você ainda acredita nesses três mitos sobre carros?",
+  "dicas": [
+    {
+      "titulo": "Banguela economiza?",
+      "texto": "Engatado na descida, a injeção corta o combustível. Em ponto morto, o motor segue gastando.",
+      "fala": "Banguela na descida economiza? Mito! Com a marcha engatada, o carro quase não gasta combustível.",
+      "cena": "ladeira",
+      "veredito": "MITO",
+      "destaques": [
+        "banguela"
+      ]
+    },
+    {
+      "titulo": "Esquentar o motor parado?",
+      "texto": "Nos carros com injeção, espere alguns segundos e saia rodando com calma, sem acelerar forte.",
+      "fala": "Precisa esquentar o motor parado? Mito! Espere alguns segundos e saia devagar.",
+      "cena": "motor",
+      "veredito": "MITO",
+      "destaques": [
+        "motor"
+      ]
+    },
+    {
+      "titulo": "Pouco km = carro bom?",
+      "texto": "Carro muito parado também sofre: bateria, pneus e mangueiras. Histórico de revisão vale mais.",
+      "fala": "Pouca quilometragem garante carro bom? Mito! Carro parado também estraga. Veja o histórico de revisões.",
+      "cena": "odometro",
+      "veredito": "MITO",
+      "destaques": [
+        "km"
+      ]
+    }
+  ],
+  "cta": "Qual mito você já ouviu?",
+  "cta_sub": "Comente aqui, siga e chame a loja no direct para achar seu seminovo",
+  "fala_cta": "Comenta qual mito você já ouviu e segue a Toronto Multimarcas!",
+  "destaques": [
+    "3",
+    "mitos"
+  ]
+}
