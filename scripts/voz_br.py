@@ -19,18 +19,37 @@ def reforca_r(ph, modo="cluster"):
                 out.append("ː")
     return out
 
-def fala(modelo, texto, saida, modo="cluster", length=1.05):
+def fala(modelo, texto, saida, modo="cluster", length=1.16):
     v = PiperVoice.load(modelo)
     cfg = SynthesisConfig(length_scale=length, noise_scale=0.35, noise_w_scale=0.45)
     sr = v.config.sample_rate
     partes = []
-    pausa = np.zeros(int(sr * 0.15), dtype=np.float32)
+    pausa = np.zeros(int(sr * 0.32), dtype=np.float32)
     for sent in v.phonemize(texto):
         ph = reforca_r(sent, modo) if modo != "base" else sent
         partes += [v.phoneme_ids_to_audio(v.phonemes_to_ids(ph), cfg), pausa]
     a = (np.clip(np.concatenate(partes), -1, 1) * 32767).astype(np.int16)
     with wave.open(saida, "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(a.tobytes())
+
+
+KOKORO = "/home/claude/kokoro/"
+VOZ_KOKORO = "pm_alex"
+VEL_KOKORO = 0.95
+_KK = None
+
+def usa_kokoro():
+    import os
+    return os.path.exists(KOKORO + "kokoro-v1.0.onnx") and os.path.exists(KOKORO + "voices-v1.0.bin")
+
+def fala_kokoro(texto, saida, voz=VOZ_KOKORO, speed=VEL_KOKORO):
+    global _KK
+    import soundfile as sf
+    from kokoro_onnx import Kokoro
+    if _KK is None:
+        _KK = Kokoro(KOKORO + "kokoro-v1.0.onnx", KOKORO + "voices-v1.0.bin")
+    s, sr = _KK.create(texto, voice=voz, speed=speed, lang="pt-br")
+    sf.write(saida, s, sr)
 
 _REC = None
 ASR = "/home/claude/asr/sherpa-onnx-whisper-base/"
@@ -62,6 +81,12 @@ def _norm(t):
 
 def melhor_fala(modelo, texto, saida, tentativas=4):
     import os, shutil, difflib
+    if usa_kokoro():
+        fala_kokoro(texto, saida)
+        if not os.path.exists(ASR + "base-tokens.txt"):
+            return (None, "")
+        ouvido = transcreve(saida)
+        return (difflib.SequenceMatcher(None, " ".join(_norm(texto)), " ".join(_norm(ouvido))).ratio(), ouvido)
     if not os.path.exists(ASR + "base-tokens.txt"):
         fala(modelo, texto, saida); return (None, "")
     alvo = _norm(texto)
