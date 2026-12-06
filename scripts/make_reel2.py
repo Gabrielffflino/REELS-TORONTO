@@ -456,7 +456,7 @@ def render(R, out, workdir):
     vozes, vd = [], []
     for k, f in enumerate(falas):
         wav = os.path.join(workdir, f"voz{k}.wav")
-        vozes.append(wav); vd.append(tts(f, wav))
+        vozes.append(wav); vd.append(tts(" ".join(f.replace("|", " ").split()), wav))
     nd = len(R["dicas"])
     base = [4.5] + [6.0] * nd + [6.0]
     lead = [1.3] + [0.9] * nd + [0.8]
