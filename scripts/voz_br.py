@@ -32,6 +32,25 @@ def fala(modelo, texto, saida, modo="cluster", length=1.16):
     with wave.open(saida, "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(a.tobytes())
 
+
+KOKORO = "/home/claude/kokoro/"
+VOZ_KOKORO = "pm_alex"
+VEL_KOKORO = 0.95
+_KK = None
+
+def usa_kokoro():
+    import os
+    return os.path.exists(KOKORO + "kokoro-v1.0.onnx") and os.path.exists(KOKORO + "voices-v1.0.bin")
+
+def fala_kokoro(texto, saida, voz=VOZ_KOKORO, speed=VEL_KOKORO):
+    global _KK
+    import soundfile as sf
+    from kokoro_onnx import Kokoro
+    if _KK is None:
+        _KK = Kokoro(KOKORO + "kokoro-v1.0.onnx", KOKORO + "voices-v1.0.bin")
+    s, sr = _KK.create(texto, voice=voz, speed=speed, lang="pt-br")
+    sf.write(saida, s, sr)
+
 _REC = None
 ASR = "/home/claude/asr/sherpa-onnx-whisper-base/"
 
@@ -62,6 +81,12 @@ def _norm(t):
 
 def melhor_fala(modelo, texto, saida, tentativas=4):
     import os, shutil, difflib
+    if usa_kokoro():
+        fala_kokoro(texto, saida)
+        if not os.path.exists(ASR + "base-tokens.txt"):
+            return (None, "")
+        ouvido = transcreve(saida)
+        return (difflib.SequenceMatcher(None, " ".join(_norm(texto)), " ".join(_norm(ouvido))).ratio(), ouvido)
     if not os.path.exists(ASR + "base-tokens.txt"):
         fala(modelo, texto, saida); return (None, "")
     alvo = _norm(texto)

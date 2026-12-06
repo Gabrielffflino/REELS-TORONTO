@@ -162,8 +162,7 @@ def tts(text, out_wav):
     nota, ouvido = melhor_fala(VOICE, text, raw)
     print(f"[locução] nota {nota if nota is None else round(nota, 2)} | {ouvido}", file=sys.stderr)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-af",
-                    "aecho=0.9:0.6:4|9:0.25|0.15,flanger=delay=1:depth=0.5:regen=25:speed=0.2,"
-                    "highpass=f=90,equalizer=f=2800:t=q:w=1:g=3,acompressor=threshold=-18dB:ratio=3:attack=5:release=80,"
+                    "highpass=f=80,acompressor=threshold=-20dB:ratio=2.5:attack=10:release=120,"
                     "loudnorm=I=-15:TP=-1.5:LRA=7", "-ar", str(SR), "-ac", "1", out_wav], check=True)
     os.remove(raw)
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out_wav],
